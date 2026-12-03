@@ -1,0 +1,14 @@
+{
+  "name": "ReadFlow",
+  "short_name": "ReadFlow",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#FAF8F3",
+  "theme_color": "#795C43",
+  "description": "ReadFlow - your personal reading library and progress companion.",
+  "orientation": "portrait-primary",
+  "prefer_related_applications": false,
+  "icons": [
+    {"src": "icons/readflow.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}

@@ -1,0 +1,161 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owns(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function bookPath(uid, bookId) {
+      return /databases/$(database)/documents/users/$(uid)/books/$(bookId);
+    }
+
+    match /users/{uid} {
+      allow read: if owns(uid);
+      allow delete: if owns(uid);
+      allow create, update: if owns(uid)
+        && request.resource.data.keys().hasAll([
+          'email', 'createdAt', 'updatedAt', 'preferences', 'readingGoals'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'email', 'createdAt', 'updatedAt', 'preferences', 'readingGoals'
+        ])
+        && request.resource.data.email is string
+        && request.resource.data.createdAt is string
+        && request.resource.data.updatedAt is string
+        && request.resource.data.preferences is map
+        && request.resource.data.readingGoals is map
+        && request.resource.data.readingGoals.keys().hasAll([
+          'dailyPages', 'dailyMinutes', 'booksPerMonth', 'booksPerYear'
+        ])
+        && request.resource.data.readingGoals.keys().hasOnly([
+          'dailyPages', 'dailyMinutes', 'booksPerMonth', 'booksPerYear'
+        ])
+        && request.resource.data.readingGoals.dailyPages is int
+        && request.resource.data.readingGoals.dailyPages > 0
+        && request.resource.data.readingGoals.dailyPages <= 10000
+        && request.resource.data.readingGoals.dailyMinutes is int
+        && request.resource.data.readingGoals.dailyMinutes > 0
+        && request.resource.data.readingGoals.dailyMinutes <= 1440
+        && request.resource.data.readingGoals.booksPerMonth is int
+        && request.resource.data.readingGoals.booksPerMonth > 0
+        && request.resource.data.readingGoals.booksPerMonth <= 100
+        && request.resource.data.readingGoals.booksPerYear is int
+        && request.resource.data.readingGoals.booksPerYear > 0
+        && request.resource.data.readingGoals.booksPerYear <= 1000;
+    }
+
+    match /users/{uid}/books/{bookId} {
+      allow read, delete: if owns(uid);
+      allow create, update: if owns(uid)
+        && request.resource.data.keys().hasAll([
+          'title', 'author', 'coverUrl', 'totalPages', 'currentPage',
+          'category', 'description', 'status', 'rating', 'startDate',
+          'completedAt', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'title', 'author', 'edition', 'coverUrl', 'totalPages', 'currentPage',
+          'category', 'description', 'status', 'rating', 'startDate',
+          'completedAt', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 160
+        && request.resource.data.author is string
+        && request.resource.data.author.size() > 0
+        && request.resource.data.author.size() <= 120
+        && (!('edition' in request.resource.data.keys())
+          || request.resource.data.edition is string
+            && request.resource.data.edition.size() <= 80)
+        && (request.resource.data.coverUrl == null
+          || request.resource.data.coverUrl is string
+            && request.resource.data.coverUrl.size() <= 2048)
+        && request.resource.data.totalPages is int
+        && request.resource.data.totalPages >= 0
+        && request.resource.data.totalPages <= 1000000
+        && request.resource.data.currentPage is int
+        && request.resource.data.currentPage >= 0
+        && (request.resource.data.totalPages == 0
+          || request.resource.data.currentPage <= request.resource.data.totalPages)
+        && request.resource.data.category is string
+        && request.resource.data.category.size() <= 80
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 1000
+        && request.resource.data.status in [
+          'wantToRead', 'reading', 'paused', 'completed', 'abandoned'
+        ]
+        && (request.resource.data.rating == null
+          || request.resource.data.rating is number
+            && request.resource.data.rating >= 1
+            && request.resource.data.rating <= 5)
+        && (request.resource.data.startDate == null
+          || request.resource.data.startDate is string)
+        && (request.resource.data.completedAt == null
+          || request.resource.data.completedAt is string)
+        && request.resource.data.createdAt is string
+        && request.resource.data.updatedAt is string;
+    }
+
+    match /users/{uid}/readingSessions/{sessionId} {
+      allow read, delete: if owns(uid);
+      allow create, update: if owns(uid)
+        && request.resource.data.keys().hasAll([
+          'bookId', 'startPage', 'endPage', 'pagesRead',
+          'durationMinutes', 'completed', 'createdAt', 'notes'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'bookId', 'startPage', 'endPage', 'pagesRead',
+          'durationMinutes', 'completed', 'createdAt', 'notes'
+        ])
+        && request.resource.data.bookId is string
+        && exists(bookPath(uid, request.resource.data.bookId))
+        && (request.resource.data.startPage == null
+          || request.resource.data.startPage is int
+            && request.resource.data.startPage >= 0)
+        && (request.resource.data.endPage == null
+          || request.resource.data.endPage is int)
+        && request.resource.data.pagesRead is int
+        && (request.resource.data.startPage == null
+          ? request.resource.data.endPage == null
+            && request.resource.data.pagesRead == 0
+          : request.resource.data.endPage is int
+            && request.resource.data.endPage > request.resource.data.startPage
+            && request.resource.data.pagesRead ==
+              request.resource.data.endPage - request.resource.data.startPage
+            && request.resource.data.endPage <=
+              get(bookPath(uid, request.resource.data.bookId)).data.totalPages)
+        && request.resource.data.durationMinutes is int
+        && request.resource.data.durationMinutes > 0
+        && request.resource.data.durationMinutes <= 1440
+        && request.resource.data.completed is bool
+        && request.resource.data.completed == true
+        && request.resource.data.createdAt is string
+        && request.resource.data.notes is string
+        && request.resource.data.notes.size() <= 500;
+    }
+
+    match /users/{uid}/notes/{noteId} {
+      allow read, delete: if owns(uid);
+      allow create, update: if owns(uid)
+        && request.resource.data.keys().hasAll([
+          'bookId', 'content', 'page', 'createdAt', 'updatedAt', 'isFavorite'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'bookId', 'content', 'page', 'createdAt', 'updatedAt', 'isFavorite'
+        ])
+        && request.resource.data.bookId is string
+        && exists(bookPath(uid, request.resource.data.bookId))
+        && request.resource.data.content is string
+        && request.resource.data.content.size() > 0
+        && request.resource.data.content.size() <= 2000
+        && (request.resource.data.page == null
+          || request.resource.data.page is int
+            && request.resource.data.page > 0
+            && request.resource.data.page <=
+              get(bookPath(uid, request.resource.data.bookId)).data.totalPages)
+        && request.resource.data.createdAt is string
+        && request.resource.data.updatedAt is string
+        && request.resource.data.isFavorite is bool;
+    }
+
+  }
+}
