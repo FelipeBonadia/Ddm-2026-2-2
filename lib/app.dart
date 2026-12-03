@@ -16,6 +16,14 @@ class ReadFlowApp extends ConsumerWidget {
     final s = ref.watch(settingsProvider);
     final router = ref.watch(routerProvider);
 
+    // Sincroniza o estado inicial do som e reage a mudanças em qualquer página.
+    ref
+        .read(appSoundServiceProvider)
+        .setSoundEnabled(ref.read(soundEnabledProvider));
+    ref.listen(soundEnabledProvider, (_, enabled) {
+      ref.read(appSoundServiceProvider).setSoundEnabled(enabled);
+    });
+
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appName,
       debugShowCheckedModeBanner: false,

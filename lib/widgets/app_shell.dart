@@ -61,6 +61,8 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   void _go(BuildContext context, int index) {
     const destinations = ['/home', '/library', '/reading', '/stats', '/notes'];
+    final soundEnabled = ref.read(soundEnabledProvider);
+    ref.read(appSoundServiceProvider).playNavigation(enabled: soundEnabled);
     context.go(destinations[index]);
   }
 
@@ -73,6 +75,8 @@ class _AppShellState extends ConsumerState<AppShell> {
     });
     final l = context.l10n;
     final isAuthenticated = ref.watch(isAuthenticatedProvider);
+    final soundEnabled = ref.watch(soundEnabledProvider);
+    final sound = ref.read(appSoundServiceProvider);
     final width = MediaQuery.sizeOf(context).width;
     final wide = width >= 920;
     final expandedRail = width >= 1200;
@@ -136,12 +140,18 @@ class _AppShellState extends ConsumerState<AppShell> {
             if (width < 460)
               IconButton.filledTonal(
                 tooltip: l.signIn,
-                onPressed: () => context.go('/login'),
+                onPressed: () {
+                  sound.playPrimaryAction(enabled: soundEnabled);
+                  context.go('/login');
+                },
                 icon: const Icon(Icons.login_rounded, size: 20),
               )
             else
               FilledButton.tonalIcon(
-                onPressed: () => context.go('/login'),
+                onPressed: () {
+                  sound.playPrimaryAction(enabled: soundEnabled);
+                  context.go('/login');
+                },
                 icon: const Icon(Icons.login_rounded, size: 18),
                 label: Text(l.signIn),
               ),
@@ -153,7 +163,10 @@ class _AppShellState extends ConsumerState<AppShell> {
             tooltip: l.settings,
             icon: const Icon(Icons.more_horiz),
             onSelected: (value) {
-              if (value == 'settings') context.push('/settings');
+              if (value == 'settings') {
+                sound.playSelection(enabled: soundEnabled);
+                context.push('/settings');
+              }
             },
             itemBuilder: (context) => [
               PopupMenuItem(value: 'settings', child: Text(l.settings)),
@@ -189,7 +202,10 @@ class _AppShellState extends ConsumerState<AppShell> {
                       padding: const EdgeInsets.only(top: 12),
                       child: IconButton(
                         tooltip: l.help,
-                        onPressed: () => showHelpDialog(context),
+                        onPressed: () {
+                          sound.playHelp(enabled: soundEnabled);
+                          showHelpDialog(context);
+                        },
                         icon: const Icon(Icons.help_outline_rounded),
                       ),
                     ),
@@ -215,7 +231,10 @@ class _AppShellState extends ConsumerState<AppShell> {
             ),
       floatingActionButton: isAuthenticated && _index == 1
           ? FloatingActionButton.extended(
-              onPressed: () => context.push('/book/new'),
+              onPressed: () {
+                sound.playPrimaryAction(enabled: soundEnabled);
+                context.push('/book/new');
+              },
               icon: const Icon(Icons.add),
               label: Text(l.addBook),
             )
@@ -421,11 +440,11 @@ class _ExpandedSidebar extends StatelessWidget {
   }
 }
 
-class _PreviewModeBanner extends StatelessWidget {
+class _PreviewModeBanner extends ConsumerWidget {
   const _PreviewModeBanner();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -462,7 +481,13 @@ class _PreviewModeBanner extends StatelessWidget {
 
     final action = FilledButton.icon(
       style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
-      onPressed: () => context.go('/login'),
+      onPressed: () {
+        final soundEnabled = ref.read(soundEnabledProvider);
+        ref
+            .read(appSoundServiceProvider)
+            .playPrimaryAction(enabled: soundEnabled);
+        context.go('/login');
+      },
       icon: const Icon(Icons.login_rounded, size: 16),
       label: Text(l.signInOrCreate),
     );
