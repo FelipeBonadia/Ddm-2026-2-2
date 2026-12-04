@@ -16,8 +16,10 @@ class SettingsPage extends ConsumerWidget {
     final l = context.l10n;
     final s = ref.watch(settingsProvider);
     final n = ref.read(settingsProvider.notifier);
+    final sound = ref.read(appSoundServiceProvider);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final isPt = s.languageCode == 'pt';
 
     return Scaffold(
       appBar: AppBar(
@@ -32,12 +34,43 @@ class SettingsPage extends ConsumerWidget {
             children: [
               AnimatedIn(
                 child: _Section(
+                  title: isPt ? 'Áudio' : 'Audio',
+                  child: SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: Icon(
+                      s.soundEnabled
+                          ? Icons.volume_up_rounded
+                          : Icons.volume_off_rounded,
+                    ),
+                    title: Text(
+                      isPt
+                          ? 'Som e música de fundo'
+                          : 'Sound & background music',
+                    ),
+                    subtitle: Text(
+                      isPt
+                          ? 'Música ambiente em loop e efeitos sonoros de navegação'
+                          : 'Looping ambient music and UI sound effects',
+                    ),
+                    value: s.soundEnabled,
+                    onChanged: (enabled) {
+                      n.setSoundEnabled(enabled);
+                      if (enabled) {
+                        sound.playToggle(enabled: true);
+                      }
+                    },
+                  ),
+                ),
+              ),
+              AnimatedIn(
+                index: 1,
+                child: _Section(
                   title: l.language,
                   child: const LanguageSelector(),
                 ),
               ),
               AnimatedIn(
-                index: 1,
+                index: 2,
                 child: _Section(
                   title: l.theme,
                   child: SegmentedButton<ThemeMode>(
@@ -59,12 +92,15 @@ class SettingsPage extends ConsumerWidget {
                       ),
                     ],
                     selected: {s.themeMode},
-                    onSelectionChanged: (v) => n.setThemeMode(v.first),
+                    onSelectionChanged: (v) {
+                      sound.playSelection(enabled: s.soundEnabled);
+                      n.setThemeMode(v.first);
+                    },
                   ),
                 ),
               ),
               AnimatedIn(
-                index: 2,
+                index: 3,
                 child: _Section(
                   title: l.seedColor,
                   child: Wrap(
@@ -74,7 +110,10 @@ class SettingsPage extends ConsumerWidget {
                       for (final c in kSeedColors)
                         InkWell(
                           customBorder: const CircleBorder(),
-                          onTap: () => n.setSeedColor(c),
+                          onTap: () {
+                            sound.playSelection(enabled: s.soundEnabled);
+                            n.setSeedColor(c);
+                          },
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 200),
                             width: 40,
@@ -99,7 +138,7 @@ class SettingsPage extends ConsumerWidget {
                 ),
               ),
               AnimatedIn(
-                index: 3,
+                index: 4,
                 child: _Section(
                   title: l.fontSize,
                   child: Column(
@@ -126,7 +165,7 @@ class SettingsPage extends ConsumerWidget {
                 ),
               ),
               AnimatedIn(
-                index: 4,
+                index: 5,
                 child: _Section(
                   title: l.fontFamily,
                   child: Wrap(
@@ -140,7 +179,10 @@ class SettingsPage extends ConsumerWidget {
                             style: fontPreviewStyle(f),
                           ),
                           selected: s.fontFamily == f,
-                          onSelected: (_) => n.setFontFamily(f),
+                          onSelected: (_) {
+                            sound.playSelection(enabled: s.soundEnabled);
+                            n.setFontFamily(f);
+                          },
                         ),
                     ],
                   ),
@@ -150,7 +192,10 @@ class SettingsPage extends ConsumerWidget {
               OutlinedButton.icon(
                 icon: const Icon(Icons.restart_alt),
                 label: Text(l.resetDefaults),
-                onPressed: n.resetAppearance,
+                onPressed: () {
+                  sound.playControl(enabled: s.soundEnabled);
+                  n.resetAppearance();
+                },
               ),
               const SizedBox(height: 24),
             ],

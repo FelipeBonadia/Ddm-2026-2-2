@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/languages.dart';
+import '../services/sound_service.dart';
 
 final sharedPreferencesProvider = Provider<SharedPreferences>(
   (ref) =>
@@ -17,6 +20,7 @@ class AppSettings {
     required this.fontFamily,
     required this.seedColor,
     required this.languageCode,
+    required this.soundEnabled,
   });
 
   final ThemeMode themeMode;
@@ -24,6 +28,7 @@ class AppSettings {
   final String fontFamily;
   final int seedColor;
   final String languageCode;
+  final bool soundEnabled;
 
   AppSettings copyWith({
     ThemeMode? themeMode,
@@ -31,12 +36,14 @@ class AppSettings {
     String? fontFamily,
     int? seedColor,
     String? languageCode,
+    bool? soundEnabled,
   }) => AppSettings(
     themeMode: themeMode ?? this.themeMode,
     textScale: textScale ?? this.textScale,
     fontFamily: fontFamily ?? this.fontFamily,
     seedColor: seedColor ?? this.seedColor,
     languageCode: languageCode ?? this.languageCode,
+    soundEnabled: soundEnabled ?? this.soundEnabled,
   );
 }
 
@@ -48,6 +55,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
   static const _kFont = 'font_family';
   static const _kSeed = 'seed_color';
   static const _kLang = 'language';
+  static const _kSound = 'sound_enabled';
 
   @override
   AppSettings build() {
@@ -65,6 +73,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
       fontFamily: _prefs.getString(_kFont) ?? '',
       seedColor: _prefs.getInt(_kSeed) ?? const Color(0xFF795C43).toARGB32(),
       languageCode: _prefs.getString(_kLang) ?? deviceLang,
+      soundEnabled: _prefs.getBool(_kSound) ?? false,
     );
   }
 
@@ -94,7 +103,12 @@ class SettingsNotifier extends Notifier<AppSettings> {
     _prefs.setString(_kLang, code);
   }
 
-  /// Volta tema, fonte, tamanho e cor ao padrão (mantém idioma e moeda).
+  void setSoundEnabled(bool enabled) {
+    state = state.copyWith(soundEnabled: enabled);
+    _prefs.setBool(_kSound, enabled);
+  }
+
+  /// Volta tema, fonte, tamanho e cor ao padrão (mantém idioma, som e moeda).
   void resetAppearance() {
     state = state.copyWith(
       themeMode: ThemeMode.system,
@@ -112,3 +126,13 @@ class SettingsNotifier extends Notifier<AppSettings> {
 final settingsProvider = NotifierProvider<SettingsNotifier, AppSettings>(
   SettingsNotifier.new,
 );
+
+final soundEnabledProvider = Provider<bool>(
+  (ref) => ref.watch(settingsProvider.select((s) => s.soundEnabled)),
+);
+
+final appSoundServiceProvider = Provider<AppSoundService>((ref) {
+  final service = AppSoundService();
+  ref.onDispose(() => unawaited(service.dispose()));
+  return service;
+});
