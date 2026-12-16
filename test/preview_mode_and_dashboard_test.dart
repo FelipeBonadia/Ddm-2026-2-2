@@ -17,6 +17,7 @@ import 'package:readflow/pages/login_page.dart';
 import 'package:readflow/pages/notes_page.dart';
 import 'package:readflow/pages/reading_page.dart';
 import 'package:readflow/pages/statistics_page.dart';
+import 'package:readflow/core/localization/fallback_delegates.dart';
 import 'package:readflow/providers/auth_provider.dart';
 import 'package:readflow/providers/read_data_provider.dart';
 import 'package:readflow/providers/reading_timer_provider.dart';
@@ -53,7 +54,10 @@ Widget _wrapWithApp({
     child: MaterialApp(
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: [
+        ...AppLocalizations.localizationsDelegates,
+        ...fallbackLocalizationDelegates,
+      ],
       home: child,
     ),
   );
@@ -334,6 +338,41 @@ void main() {
     expect(brandPanel, findsOneWidget);
     expect(tester.getSize(brandPanel).height, greaterThan(700));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('login actions fit at 320px in every locale', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    tester.view.physicalSize = const Size(320, 780);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    for (final locale in AppLocalizations.supportedLocales) {
+      await tester.pumpWidget(
+        _wrapWithApp(
+          prefs: prefs,
+          locale: locale,
+          child: const LoginPage(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final l = await AppLocalizations.delegate.load(locale);
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.widgetWithText(TextButton, l.continueWithoutLogin),
+        ),
+        findsOneWidget,
+        reason: 'continueWithoutLogin must be in the app bar for $locale',
+      );
+      expect(find.text(l.continueWithGoogle), findsOneWidget);
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: 'login must not overflow at 320px for $locale',
+      );
+    }
   });
 
   testWidgets(

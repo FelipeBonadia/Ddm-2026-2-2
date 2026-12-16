@@ -127,7 +127,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final scheme = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(actions: const [HelpButton(), SizedBox(width: 4)]),
+      appBar: AppBar(
+        actions: [
+          TextButton(
+            onPressed: _loading ? null : _continueAsGuest,
+            child: Text(l.continueWithoutLogin),
+          ),
+          const HelpButton(),
+          const SizedBox(width: 4),
+        ],
+      ),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -356,11 +365,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                 : () => _run(AuthService.signInWithGoogle),
                             icon: const Icon(Icons.g_mobiledata, size: 32),
                             label: Text(l.continueWithGoogle),
-                          ),
-                          const SizedBox(height: 4),
-                          TextButton(
-                            onPressed: _loading ? null : _continueAsGuest,
-                            child: Text(l.continueWithoutLogin),
                           ),
                         ],
                       ),
