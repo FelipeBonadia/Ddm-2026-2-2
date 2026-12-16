@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,13 +15,44 @@ class AccountButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
     return IconButton(
-      icon: Icon(
-        user != null ? Icons.account_circle : Icons.account_circle_outlined,
-      ),
+      icon: _UserAvatar(user: user, size: 28),
       tooltip: context.l10n.account,
       onPressed: () => showDialog<void>(
         context: context,
         builder: (_) => const _AccountDialog(),
+      ),
+    );
+  }
+}
+
+/// Foto da conta Google; sem foto (ou se falhar), mostra o ícone padrão.
+class _UserAvatar extends StatelessWidget {
+  const _UserAvatar({required this.user, required this.size});
+
+  final User? user;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = Icon(
+      user != null ? Icons.account_circle : Icons.account_circle_outlined,
+      size: size,
+    );
+    var url = user?.photoURL;
+    for (final info in user?.providerData ?? const <UserInfo>[]) {
+      url ??= info.photoURL;
+    }
+    if (url == null || url.isEmpty) return fallback;
+
+    return ClipOval(
+      child: Image.network(
+        url,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        // Na web, carrega direto em um <img>, que não depende de CORS.
+        webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
+        errorBuilder: (_, _, _) => fallback,
       ),
     );
   }
@@ -40,7 +72,7 @@ class _AccountDialog extends ConsumerWidget {
     final who = user?.email ?? user?.displayName ?? '';
 
     return AlertDialog(
-      icon: const Icon(Icons.account_circle, size: 48),
+      icon: Center(child: _UserAvatar(user: user, size: 48)),
       title: Text(l.account),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 380),

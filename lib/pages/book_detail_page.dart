@@ -418,6 +418,10 @@ class _BookDetailContent extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: BackButton(
+          onPressed: () =>
+              context.canPop() ? context.pop() : context.go('/library'),
+        ),
         title: Text(book.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           IconButton(

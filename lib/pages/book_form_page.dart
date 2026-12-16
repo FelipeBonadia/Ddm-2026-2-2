@@ -81,7 +81,8 @@ class _BookEditorState extends ConsumerState<_BookEditor> {
     );
     _genre = bookGenreFromValue(book?.category) ?? BookGenre.fiction;
     _customGenre = TextEditingController(
-      text: _genre == BookGenre.other &&
+      text:
+          _genre == BookGenre.other &&
               book?.category.trim().toLowerCase() != 'other'
           ? book?.category ?? ''
           : '',
@@ -141,7 +142,8 @@ class _BookEditorState extends ConsumerState<_BookEditor> {
         description: _description.text.trim(),
         status: _status,
         rating: _rating?.toDouble(),
-        startDate: _startDate ??
+        startDate:
+            _startDate ??
             (startsReading ? old?.startDate ?? now : old?.startDate),
         completedAt: completedAt,
         createdAt: old?.createdAt ?? now,
@@ -150,7 +152,12 @@ class _BookEditorState extends ConsumerState<_BookEditor> {
       await ref.read(booksProvider.notifier).save(book);
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(content: Text(l.bookSaved)));
-      context.go('/book/${book.id}');
+      // Mantém a tela anterior na pilha, para o botão voltar funcionar.
+      if (old != null && context.canPop()) {
+        context.pop();
+      } else {
+        context.pushReplacement('/book/${book.id}');
+      }
     } catch (error) {
       if (mounted) {
         messenger.showSnackBar(SnackBar(content: Text(l.errorGeneric)));
@@ -218,9 +225,7 @@ class _BookEditorState extends ConsumerState<_BookEditor> {
       coverUrl: _cover.text,
       totalPages: int.tryParse(_totalPages.text) ?? 0,
       currentPage: int.tryParse(_currentPage.text) ?? 0,
-      category: _genre == BookGenre.other
-          ? _customGenre.text
-          : _genre.name,
+      category: _genre == BookGenre.other ? _customGenre.text : _genre.name,
       description: _description.text,
       status: _status,
       createdAt: DateTime.now(),
@@ -256,9 +261,8 @@ class _BookEditorState extends ConsumerState<_BookEditor> {
                       labelText: l.bookTitle,
                       prefixIcon: const Icon(Icons.title),
                     ),
-                    validator: (value) => (value ?? '').trim().isEmpty
-                        ? l.requiredField
-                        : null,
+                    validator: (value) =>
+                        (value ?? '').trim().isEmpty ? l.requiredField : null,
                     onChanged: (_) => setState(() {}),
                   ),
                   const SizedBox(height: 8),
@@ -270,9 +274,8 @@ class _BookEditorState extends ConsumerState<_BookEditor> {
                       labelText: l.bookAuthor,
                       prefixIcon: const Icon(Icons.person_outline),
                     ),
-                    validator: (value) => (value ?? '').trim().isEmpty
-                        ? l.requiredField
-                        : null,
+                    validator: (value) =>
+                        (value ?? '').trim().isEmpty ? l.requiredField : null,
                     onChanged: (_) => setState(() {}),
                   ),
                   const SizedBox(height: 8),
@@ -282,7 +285,9 @@ class _BookEditorState extends ConsumerState<_BookEditor> {
                     textCapitalization: TextCapitalization.words,
                     decoration: InputDecoration(
                       labelText: l.bookEdition,
-                      prefixIcon: const Icon(Icons.auto_awesome_mosaic_outlined),
+                      prefixIcon: const Icon(
+                        Icons.auto_awesome_mosaic_outlined,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -373,9 +378,8 @@ class _BookEditorState extends ConsumerState<_BookEditor> {
                         labelText: l.genreOther,
                         prefixIcon: const Icon(Icons.edit_outlined),
                       ),
-                      validator: (value) => (value ?? '').trim().isEmpty
-                          ? l.requiredField
-                          : null,
+                      validator: (value) =>
+                          (value ?? '').trim().isEmpty ? l.requiredField : null,
                     ),
                   ],
                   const SizedBox(height: 8),
@@ -454,14 +458,16 @@ class _BookEditorState extends ConsumerState<_BookEditor> {
                       subtitle: Text(
                         _startDate == null
                             ? l.optional
-                            : MaterialLocalizations.of(context)
-                                .formatMediumDate(_startDate!),
+                            : MaterialLocalizations.of(
+                                context,
+                              ).formatMediumDate(_startDate!),
                       ),
                       onTap: _pickStartDate,
                       trailing: _startDate == null
                           ? null
                           : IconButton(
-                              onPressed: () => setState(() => _startDate = null),
+                              onPressed: () =>
+                                  setState(() => _startDate = null),
                               icon: const Icon(Icons.close),
                             ),
                     ),
@@ -470,7 +476,12 @@ class _BookEditorState extends ConsumerState<_BookEditor> {
               ),
             );
             return SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(wide ? 40 : 20, 20, wide ? 40 : 20, 36),
+              padding: EdgeInsets.fromLTRB(
+                wide ? 40 : 20,
+                20,
+                wide ? 40 : 20,
+                36,
+              ),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 1120),
@@ -498,7 +509,10 @@ class _BookEditorState extends ConsumerState<_BookEditor> {
                         )
                       : Column(
                           children: [
-                            SizedBox(width: 150, child: BookCover(book: bookPreview)),
+                            SizedBox(
+                              width: 150,
+                              child: BookCover(book: bookPreview),
+                            ),
                             const SizedBox(height: 24),
                             form,
                           ],
